@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenWeGo trip dates</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="When can you go?">
+<meta property="og:description" content="Tap the days you're free. Takes a minute, no sign-up.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one phone-width column, a trail-map palette, and a lift-ticket stub for the winning dates. */
+:root{
+  --bg:#eef1ec; --surface:#fbfcfa; --ink:#13241c; --muted:#5b6b62; --line:#d3dad3;
+  --free:#1f6b4a; --free-ink:#ffffff; --maybe:#b9791a; --accent:#d9481f; --accent-ink:#ffffff;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1814; --surface:#17231d; --ink:#e8efe9; --muted:#9aaba1; --line:#2b3a32;
+  --free:#3fae7c; --free-ink:#06140d; --maybe:#e0a444; --accent:#ff6a3d; --accent-ink:#1a0a04; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1814; --surface:#17231d; --ink:#e8efe9; --muted:#9aaba1; --line:#2b3a32;
+  --free:#3fae7c; --free-ink:#06140d; --maybe:#e0a444; --accent:#ff6a3d; --accent-ink:#1a0a04; color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:460px;margin:0 auto;padding:14px 16px 56px;display:flex;flex-direction:column;gap:22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:800 20px/1 var(--display);letter-spacing:-.02em}
+.logo i{font-style:normal;color:var(--accent)}
+.btn-new{border:1.5px solid var(--ink);background:transparent;border-radius:999px;padding:8px 14px;font-weight:600;min-height:40px}
+h1{font:800 clamp(30px,9vw,40px)/1.02 var(--display);letter-spacing:-.03em;margin:8px 0 6px;text-wrap:balance}
+h2{font:700 21px/1.15 var(--display);letter-spacing:-.02em;margin:0 0 4px}
+h2.sub{margin-top:26px;font-size:17px}
+h3{margin:0}
+p{margin:0}
+.small{font-size:14px;color:var(--muted)}
+.lead{margin-bottom:12px}
+.eyebrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:4px}
+.pill.plain{background:transparent;color:var(--muted);border:1px solid var(--line)}
+#trip-pick{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;min-height:36px}
+.meta{font-weight:500;display:flex;gap:8px;flex-wrap:wrap}
+.meta .dot{color:var(--muted)}
+.progress{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--free)}
+.progress b{color:var(--ink)}
+.step{display:flex;flex-direction:column;gap:12px}
+.step>header{display:flex;flex-direction:column;gap:2px}
+.demo-note{font-size:13px;color:var(--muted);border-left:3px solid var(--maybe);padding-left:10px}
+.demo-note b{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 13px;min-height:40px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.tiny{font-size:12px;opacity:.75}
+.field{display:flex;align-items:center;gap:10px}
+.field span{font-size:14px;color:var(--muted);min-width:44px}
+.field input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.key{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--line);display:inline-block}
+.key.k2{background:var(--free);border-color:var(--free)}
+.key.k1{border:2px dashed var(--maybe);background:color-mix(in srgb,var(--maybe) 18%,transparent)}
+.dows,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dows{position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:1;font-size:12px;color:var(--muted);text-align:center;font-weight:600}
+.month{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.month h3{font:700 15px/1.3 var(--display);letter-spacing:.01em}
+.day{aspect-ratio:1;min-height:44px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;font-variant-numeric:tabular-nums;display:grid;place-items:center;padding:0;transition:transform .08s}
+button.day:active{transform:scale(.93)}
+.day.off{border-color:transparent;background:transparent;color:var(--muted);opacity:.35;font-weight:400}
+.day.s2{background:var(--free);border-color:var(--free);color:var(--free-ink)}
+.day.s1{border:2px dashed var(--maybe);background:color-mix(in srgb,var(--maybe) 18%,var(--surface))}
+#caltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tool{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;min-height:42px;font-size:14px;font-weight:500}
+.saved{font-size:13px;color:var(--muted);flex-basis:100%}
+.gate{border:1.5px dashed var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.gate h2{color:var(--ink)}
+.empty{padding:14px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+.pick{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pick h3{font:800 25px/1.08 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stub{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.rank{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.count b{font:800 20px/1 var(--display);color:var(--ink)}
+.count{color:var(--muted)}
+/* the winning dates read as a lift ticket: accent stub on top, punched notches at the tear line */
+.pick.top{border:0;padding:0;overflow:hidden;gap:0;background:var(--surface);box-shadow:0 1px 0 var(--line),0 10px 24px -14px rgba(0,0,0,.45)}
+.pick.top .stub{background:var(--accent);color:var(--accent-ink);padding:12px 16px;position:relative;border-bottom:2px dashed color-mix(in srgb,var(--accent-ink) 55%,transparent)}
+.pick.top .stub::before,.pick.top .stub::after{content:"";position:absolute;bottom:-9px;width:16px;height:16px;border-radius:50%;background:var(--bg)}
+.pick.top .stub::before{left:-8px}.pick.top .stub::after{right:-8px}
+.pick.top .rank,.pick.top .count,.pick.top .count b{color:var(--accent-ink)}
+.pick.top>h3{font-size:31px;padding:16px 16px 0}
+.pick.top>p,.pick.top>.whos,.pick.top>.row{padding:6px 16px 0}
+.pick.top>button{margin:14px 16px 16px}
+.pick.top>.link{margin:4px 16px 14px}
+.pick.top>.whos{padding-bottom:2px}
+.pick.top>.hint{margin:10px 16px 0;padding:10px 12px}
+.pick.locked .stub{background:var(--free);color:var(--free-ink)}
+.pick.locked .rank,.pick.locked .count,.pick.locked .count b{color:var(--free-ink)}
+.whos{display:flex;flex-wrap:wrap;gap:6px}
+.who{font-size:14px;padding:4px 9px;border-radius:7px;border:1px solid var(--line);font-weight:500}
+.who i{font-style:normal;font-weight:400;color:var(--muted)}
+.who.in{background:color-mix(in srgb,var(--free) 14%,transparent);border-color:color-mix(in srgb,var(--free) 45%,transparent)}
+.who.soft{border:1.5px dashed var(--maybe)}
+.who.out{color:var(--muted);background:transparent}
+.who.out{text-decoration:none}
+.who.must::before{content:"\2605 ";color:var(--accent)}
+.hint{font-size:14px;background:color-mix(in srgb,var(--maybe) 16%,transparent);border-radius:10px;padding:10px 12px}
+.ask{font-weight:600;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1;min-width:120px}
+.primary,.ghost{border-radius:11px;padding:12px 14px;min-height:46px;font-weight:600;border:1.5px solid var(--ink)}
+.primary{background:var(--ink);color:var(--bg)}
+.ghost{background:transparent}
+.link{background:none;border:0;padding:8px 0;text-decoration:underline;color:var(--muted);text-align:left;min-height:40px}
+.heat .grid{gap:3px}
+.heat .month{margin-top:10px}
+.hc{aspect-ratio:1;border-radius:6px;background:color-mix(in srgb,var(--free) calc(var(--k,0)*100%),var(--surface));border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-variant-numeric:tabular-nums}
+.hc i{font-style:normal;color:var(--ink);mix-blend-mode:normal;opacity:.8}
+.hc.off{border-color:transparent;background:transparent}
+.hc.best{outline:2.5px solid var(--accent);outline-offset:-1px}
+.people{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column}
+.people li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pname{font-weight:600;flex:1;min-width:90px;overflow-wrap:anywhere}
+.star{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px;font-size:13px;min-height:38px}
+.star.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.foot{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:14px}
+#sheet{position:fixed;inset:0;background:rgba(8,14,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#sheet[hidden]{display:none}
+#form{background:var(--surface);width:100%;max-width:460px;border-radius:18px 18px 0 0;padding:18px 16px 22px;display:flex;flex-direction:column;gap:12px;max-height:92%;overflow:auto}
+#form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);min-width:0}
+#form input{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink);width:100%;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#f-err{color:var(--accent);font-size:14px;min-height:1.2em;font-weight:500}
+
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--line);padding:4px;border-radius:13px;position:sticky;top:6px;z-index:3}
+#tabs[hidden]{display:none}
+#tabs button{border:0;background:transparent;border-radius:10px;padding:10px 4px;min-height:44px;font-weight:600;font-size:14px;color:var(--muted)}
+#tabs button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.dows{top:66px}
+.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.share button{flex:1;min-width:130px}
+.share input{flex-basis:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+.share input[hidden]{display:none}
+.label{font-size:14px;color:var(--muted);font-weight:500}
+.addme{display:flex;gap:8px}
+.addme input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.addme button{min-height:44px;padding:8px 16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h3{font:700 17px/1.2 var(--display)}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);min-width:0}
+.form input,.form select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink);width:100%;min-width:0}
+.chip.sm{padding:6px 11px;min-height:36px;font-size:14px}
+.ghost.sm{padding:7px 11px;min-height:38px;font-size:14px}
+.err{color:var(--accent);font-size:14px;font-weight:500}
+.err:empty{display:none}
+.pays,.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pays li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.pays li.mine{border:2px solid var(--accent)}
+.rows li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.pos{color:var(--free)}.amt.neg{color:var(--accent)}
+.rm{font-size:13px;padding:4px 0;min-height:32px}
+.stub.plain{align-items:center}
+h2.big{font-size:21px}
+a.btn{display:grid;place-items:center;text-decoration:none;color:inherit;text-align:center;flex:1;min-width:120px;font-size:14px}
+.card.private{border:1.5px dashed var(--ink);margin-top:22px}
+.card.private .pill{font-size:11px}
+.link.inline{display:inline;padding:0;min-height:0;color:var(--ink);font-size:inherit}
+.org{margin-top:10px}
+#budget{margin-top:6px}
+#status:empty,#foot-note:empty{display:none}
+#reset[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">When<i>We</i>Go</div>
+    <button type="button" class="btn-new" id="new">New trip</button>
+  </div>
+  <section id="head" aria-label="Trip"></section>
+  <div id="who" class="step"></div>
+  <div id="tabs" role="tablist" aria-label="Trip tools"></div>
+  <section id="body" class="step"></section>
+  <div class="foot">
+    <p id="status" role="status"></p>
+    <p id="foot-note"></p>
+    <button type="button" class="link" id="reset">Reset the example trip</button>
+  </div>
+</div>
+<div id="sheet" hidden>
+  <form id="form" novalidate>
+    <h2>New trip</h2>
+    <label for="f-name">What&rsquo;s the trip?<input id="f-name" type="text" maxlength="40" placeholder="Road trip to Montreal" autocomplete="off"></label>
+    <label for="f-you">Your first name<input id="f-you" type="text" maxlength="24" placeholder="Hassan" autocomplete="off"></label>
+    <div class="two">
+      <label for="f-start">Earliest day<input id="f-start" type="date"></label>
+      <label for="f-end">Latest day<input id="f-end" type="date"></label>
+    </div>
+    <div class="two">
+      <label for="f-min">Shortest trip (days)<input id="f-min" type="number" min="1" max="21" inputmode="numeric"></label>
+      <label for="f-max">Longest trip (days)<input id="f-max" type="number" min="1" max="21" inputmode="numeric"></label>
+    </div>
+    <div class="two">
+      <label for="f-size">People in the group<input id="f-size" type="number" min="1" max="50" inputmode="numeric"></label>
+      <label for="f-dead">Answer by<input id="f-dead" type="date"></label>
+    </div>
+    <p id="f-err" role="alert"></p>
+    <div class="row"><button type="button" class="ghost" id="f-cancel">Cancel</button><button type="submit" class="primary" id="f-go">Create trip</button></div>
+  </form>
+</div>
+<script>
+/* ---- core: pure date + ranking logic (no DOM) ---- */
+const DAY=86400000;
+function parseD(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)}
+function fmtISO(t){const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function addDays(s,n){return fmtISO(parseD(s)+n*DAY)}
+function dayList(start,end){const out=[];for(let t=parseD(start),e=parseD(end);t<=e;t+=DAY)out.push(fmtISO(t));return out}
+function dow(s){return new Date(parseD(s)).getUTCDay()}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function fmtDay(s){const d=new Date(parseD(s));return DOW[d.getUTCDay()]+' '+MON[d.getUTCMonth()]+' '+d.getUTCDate()}
+function fmtRange(a,b){const x=new Date(parseD(a)),y=new Date(parseD(b));
+  const left=DOW[x.getUTCDay()]+' '+MON[x.getUTCMonth()]+' '+x.getUTCDate();
+  const right=DOW[y.getUTCDay()]+' '+(x.getUTCMonth()===y.getUTCMonth()?'':MON[y.getUTCMonth()]+' ')+y.getUTCDate();
+  return a===b?left:left+' – '+right}
+
+/* people: [{id,name,days:{iso:2|1}, must:bool}]  2 = free, 1 = could if needed
+   Every stretch of minLen..maxLen days inside the window is scored.
+   A person counts as "in" only if every day of the stretch is 2 or 1.
+   Order: must-have people all in > more people in > fewer "if needed" people > longer > more weekend days > earlier. */
+function scoreRange(days,people){
+  const yes=[],stretch=[],out=[];
+  for(const p of people){
+    let ok=true,soft=0;const blocked=[];
+    for(const d of days){const v=(p.days&&p.days[d])||0;if(v===0){ok=false;blocked.push(d)}else if(v===1)soft++}
+    if(!ok)out.push({id:p.id,name:p.name,must:!!p.must,blocked});
+    else if(soft)stretch.push({id:p.id,name:p.name,must:!!p.must,soft});
+    else yes.push({id:p.id,name:p.name,must:!!p.must});
+  }
+  return {yes,stretch,out}
+}
+function rankRanges(trip,people,limit){
+  limit=limit||3;
+  const all=dayList(trip.start,trip.end),cands=[];
+  const minL=Math.min(Math.max(1,trip.minLen),all.length),maxL=Math.min(Math.max(minL,trip.maxLen),all.length);
+  if(!people.length)return [];
+  for(let L=minL;L<=maxL;L++)for(let i=0;i+L<=all.length;i++){
+    const days=all.slice(i,i+L),s=scoreRange(days,people);
+    const inN=s.yes.length+s.stretch.length;
+    if(!inN)continue;
+    const mustOut=s.out.filter(o=>o.must).length;
+    const wk=days.filter(d=>{const w=dow(d);return w===0||w===6}).length;
+    cands.push({start:days[0],end:days[L-1],len:L,days,inN,yesN:s.yes.length,mustOut,wk,...s});
+  }
+  cands.sort((a,b)=>a.mustOut-b.mustOut||b.inN-a.inN||b.yesN-a.yesN||b.len-a.len||b.wk-a.wk||(a.start<b.start?-1:1));
+  // keep the best few that are really different: skip one that shares more than half its days with a pick already made
+  const picks=[];
+  for(const c of cands){
+    if(picks.length>=limit)break;
+    const clash=picks.some(p=>{const set=new Set(p.days);const sh=c.days.filter(d=>set.has(d)).length;return sh*2>Math.min(c.len,p.len)});
+    if(!clash)picks.push(c);
+  }
+  return picks;
+}
+/* per-day head count for the group heat strip */
+function dayCounts(trip,people){const m={};for(const d of dayList(trip.start,trip.end)){let n=0;for(const p of people)if(p.days&&p.days[d])n++;m[d]=n}return m}
+/* which single change would get one more person in: the person blocked on the fewest days */
+function nearMiss(pick){if(!pick||!pick.out.length)return null;const o=pick.out.slice().sort((a,b)=>a.blocked.length-b.blocked.length)[0];return o.blocked.length<=2?o:null}
+
+/* ---- costs ---- */
+/* expenses: [{id,what,cents,paidBy,among:[ids]}]  ids: everyone on the trip.
+   Each expense is split evenly in whole cents; leftover cents go one each to the first few people (by id order, rotated per expense so the same person is not always the one paying the extra cent). */
+function balances(expenses,ids){
+  const bal={};for(const id of ids)bal[id]=0;
+  const sorted=ids.slice().sort();
+  expenses.forEach((e,idx)=>{
+    if(!(e.cents>0)||!(e.paidBy in bal))return;
+    let among=(e.among&&e.among.length?e.among:ids).filter(id=>id in bal);
+    if(!among.length)return;
+    among=sorted.filter(id=>among.includes(id));
+    const base=Math.floor(e.cents/among.length),extra=e.cents-base*among.length,off=idx%among.length;
+    among.forEach((id,i)=>{bal[id]-=base+(((i-off+among.length)%among.length)<extra?1:0)});
+    bal[e.paidBy]+=e.cents;
+  });
+  return bal}
+/* fewest-payments style settle-up: biggest debtor pays biggest creditor until everyone is at zero */
+function settle(bal){
+  const deb=[],cred=[];for(const id in bal){if(bal[id]<0)deb.push([id,-bal[id]]);else if(bal[id]>0)cred.push([id,bal[id]])}
+  const out=[];const by=(a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1);
+  while(deb.length&&cred.length){deb.sort(by);cred.sort(by);const d=deb[0],c=cred[0],x=Math.min(d[1],c[1]);
+    out.push({from:d[0],to:c[0],cents:x});d[1]-=x;c[1]-=x;if(!d[1])deb.shift();if(!c[1])cred.shift()}
+  return out}
+function parseMoney(s){s=String(s).replace(/[$,\s]/g,'');if(!/^\d*(\.\d{0,2})?$/.test(s)||s===''||s==='.')return null;const [a,b='']=s.split('.');const c=(parseInt(a||'0',10))*100+parseInt((b+'00').slice(0,2),10);return c>0&&c<=10000000?c:null}
+function fmtMoney(c){const n=Math.abs(c);return (c<0?'-':'')+'$'+Math.floor(n/100).toLocaleString('en-CA')+'.'+String(n%100).padStart(2,'0')}
+if(typeof module!=='undefined')module.exports={balances,settle,parseMoney,fmtMoney,parseD,fmtISO,addDays,dayList,dow,fmtDay,fmtRange,scoreRange,rankRanges,dayCounts,nearMiss};
+
+/* ---- app: state, storage, rendering ---- */
+const CONFIG={"url": "https://gazlcihfjcrrdhmbpmev.supabase.co", "key": "sb_publishable_YSGJ_rLQjzYjU4Skjypa3g_HCsLQgsB"};
+const LIVE=!!(CONFIG.url&&CONFIG.key);
+const $=id=>document.getElementById(id);
+function h(tag,attrs,...kids){const e=document.createElement(tag);
+  if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}
+  return e}
+function todayISO(){const d=new Date();return fmtISO(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))}
+function uid(n){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=new Uint8Array(n||8);(window.crypto||{getRandomValues:x=>{for(let i=0;i<x.length;i++)x[i]=Math.random()*256}}).getRandomValues(r);for(const b of r)s+=a[b%a.length];return s}
+function span(a,b,v){const o={};for(const d of dayList(a,b))o[d]=v;return o}
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const SECTIONS=['meta','people','must','confirm','expenses','items','rides','seats'];
+function blank(meta){const t={id:meta.id};for(const s of SECTIONS)t[s]={};t.meta=meta;return t}
+function normalize(d,id){const t={id};for(const s of SECTIONS)t[s]=(d&&typeof d[s]==='object'&&d[s])||{};if(d&&d.budgets&&typeof d.budgets==='object')t.budgets=d.budgets;return t}
+
+function exampleTrip(){
+  const t=blank({id:'example',example:true,name:'Tremblant ski weekend',start:'2027-01-15',end:'2027-02-28',minLen:3,maxLen:4,size:8,deadline:'2026-12-15',locked:null,organizer:'you'});
+  let n=0;const P=(id,name,...parts)=>{t.people[id]={id,name,days:Object.assign({},...parts),answered:parts.length>0,at:n++}};
+  const wk=['2027-01-15','2027-01-22','2027-01-29','2027-02-05','2027-02-12','2027-02-19','2027-02-26'].map(f=>span(f,addDays(f,2),2));
+  P('you','Alex');
+  P('maya','Maya',...wk,span('2027-02-15','2027-02-15',1));
+  P('jordan','Jordan',span('2027-01-28','2027-02-02',2),span('2027-02-11','2027-02-16',2),span('2027-02-26','2027-02-28',2));
+  P('priya','Priya',span('2027-01-15','2027-01-18',2),span('2027-02-05','2027-02-08',2),span('2027-02-12','2027-02-14',2),span('2027-02-15','2027-02-15',1),span('2027-02-19','2027-02-21',2));
+  P('sam','Sam',span('2027-01-22','2027-01-25',2),span('2027-01-29','2027-02-01',2),span('2027-02-12','2027-02-12',2),span('2027-02-14','2027-02-14',2),span('2027-02-19','2027-02-22',2));
+  P('lena','Lena',span('2027-01-29','2027-01-29',1),span('2027-01-30','2027-01-31',2),span('2027-02-12','2027-02-15',2),span('2027-02-19','2027-02-21',2),span('2027-02-26','2027-02-28',2));
+  P('chris','Chris',span('2027-01-29','2027-01-31',1),span('2027-02-01','2027-02-28',2));
+  t.expenses={e1:{id:'e1',what:'Cabin deposit',cents:60000,paidBy:'maya',among:null,at:1},e2:{id:'e2',what:'Groceries',cents:18450,paidBy:'jordan',among:null,at:2},e3:{id:'e3',what:'Gas, Jordan’s car',cents:9000,paidBy:'jordan',among:['jordan','priya','sam','lena'],at:3}};
+  t.rides={r1:{id:'r1',by:'jordan',seats:3,at:1},r2:{id:'r2',by:'chris',seats:4,at:2}};
+  t.seats={priya:'r1',sam:'r1',lena:'r1',maya:'r2'};
+  t.items={i1:{id:'i1',text:'Snow chains',by:'chris',at:1},i2:{id:'i2',text:'Speaker',by:'maya',at:2},i3:{id:'i3',text:'Board games',by:null,at:3},i4:{id:'i4',text:'Breakfast for Saturday',by:null,at:4}};
+  t.budgets={maya:60000,jordan:45000,priya:35000,sam:50000,lena:40000,chris:70000};
+  return t}
+
+/* ---------- storage: this device, or the shared database when the page is configured for one ---------- */
+let T=null,meId=null,tab='dates',status='',loadErr='',BUD=null,budErr='';
+const secret=()=>T?ls.get('wwg-key-'+T.id):null;
+const pending=new Map();let flushTimer=null,flushing=false,pollTimer=null,dirtyRender=false;
+const isRemote=()=>LIVE&&T&&!T.meta.example&&!T.local;
+async function rpc(fn,body){
+  const r=await fetch(CONFIG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.key,Authorization:'Bearer '+CONFIG.key},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('http '+r.status);const tx=await r.text();return tx?JSON.parse(tx):null}
+function saveLocal(){if(T&&!isRemote())ls.set('wwg-trip-'+T.id,T)}
+function remember(){if(!T||T.meta.example)return;const k=(ls.get('wwg-trips')||[]).filter(x=>x.id!==T.id);k.unshift({id:T.id,name:T.meta.name});ls.set('wwg-trips',k.slice(0,12))}
+function put(section,key,value){
+  if(value==null)delete T[section][key];else T[section][key]=value;
+  if(isRemote()){pending.set(section+'/'+key,{section,key,value:value==null?null:value});setStatus('Saving…');clearTimeout(flushTimer);flushTimer=setTimeout(flush,450)}
+  else{saveLocal();setStatus('Saved on this device')}}
+async function flush(){
+  if(flushing||!pending.size)return;flushing=true;
+  try{while(pending.size){const [k,op]=pending.entries().next().value;
+      await rpc('patch_trip',{p_id:T.id,p_section:op.section,p_key:op.key,p_value:op.value,p_secret:(op.section==='meta'||op.section==='must')?secret():null});
+      if(pending.get(k)===op)pending.delete(k)}
+    setStatus('Saved')}
+  catch(e){setStatus('Not saved yet. Retrying…');clearTimeout(flushTimer);flushTimer=setTimeout(flush,4000)}
+  flushing=false}
+function setStatus(s){status=s;const e=$('status');if(e)e.textContent=s}
+async function poll(){
+  if(!isRemote()||document.hidden||pending.size||flushing)return;
+  try{const d=await rpc('get_trip',{p_id:T.id});if(!d||pending.size)return;
+    const n=normalize(d,T.id);let nb=BUD;if(secret()){try{nb=await rpc('get_budgets',{p_id:T.id,p_secret:secret()})||{}}catch(e){}}
+    if(pending.size||(JSON.stringify(n)===JSON.stringify(T)&&JSON.stringify(nb)===JSON.stringify(BUD)))return;
+    T=n;BUD=nb;const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))dirtyRender=true;else renderAll()}catch(e){}}
+async function openTrip(id){
+  clearInterval(pollTimer);pending.clear();loadErr='';tab='dates';BUD=null;budErr='';budDraft=null;
+  if(!id||id==='example'){T=normalize(ls.get('wwg-trip-example'),'example');if(!T.meta.name)T=exampleTrip()}
+  else{const loc=ls.get('wwg-trip-'+id);
+    if(loc&&loc.local){T=normalize(loc,id);T.local=true}
+    else if(LIVE){T=null;renderAll();
+      try{const d=await rpc('get_trip',{p_id:id});if(d){T=normalize(d,id)}else loadErr='This trip link doesn’t match a trip. Check that the whole link was copied.'}
+      catch(e){loadErr='Couldn’t reach the trip. Check your connection and reload.'}
+      if(T){if(secret()){try{BUD=await rpc('get_budgets',{p_id:id,p_secret:secret()})||{}}catch(e){BUD=null}}pollTimer=setInterval(poll,6000)}}
+    else loadErr='This trip was made on another device, so it can’t be opened here.'}
+  if(T){meId=T.meta.example?(ls.get('wwg-me-example')||'you'):ls.get('wwg-me-'+T.id);if(meId&&!T.people[meId])meId=null;remember()}
+  renderAll()}
+function go(id){const want=id&&id!=='example'?'#t-'+id:'';if((location.hash||'')!==want){try{history.replaceState(null,'',location.pathname+location.search+want)}catch(e){location.hash=want}}openTrip(id)}
+function routeId(){const m=/^#t-([a-z0-9]{6,24})(?:-([a-z0-9]{20,40}))?$/.exec(location.hash||'');if(!m)return null;
+  if(m[2]){ls.set('wwg-key-'+m[1],m[2]);try{history.replaceState(null,'',location.pathname+location.search+'#t-'+m[1])}catch(e){}}return m[1]}
+
+/* ---------- helpers on the current trip ---------- */
+const people=()=>Object.values(T.people).sort((a,b)=>(a.at||0)-(b.at||0)||(a.id<b.id?-1:1));
+const me=()=>meId&&T.people[meId]||null;
+const nameOf=id=>(T.people[id]&&T.people[id].name)||'Someone';
+const rankInput=()=>people().filter(p=>p.answered).map(p=>({id:p.id,name:p.name,days:p.days||{},must:!!T.must[p.id]}));
+const isOrganizer=()=>isRemote()?!!secret()&&!!me():!!me()&&T.meta.organizer===meId;
+const budgets=()=>isRemote()?(BUD||{}):(T.budgets||{});
+const myBudget=()=>{const m=me();if(!m)return null;return isRemote()?ls.get('wwg-bud-'+T.id+'-'+m.id):((T.budgets||{})[m.id]||null)};
+async function setBudget(cents){const m=me();if(!m)return;budErr='';
+  if(isRemote()){try{await rpc('set_budget',{p_id:T.id,p_person:m.id,p_cents:cents});ls.set('wwg-bud-'+T.id+'-'+m.id,cents);if(BUD){if(cents)BUD[m.id]=cents;else delete BUD[m.id]}}catch(e){budErr='Couldn\u2019t save that. Check your connection and try again.'}}
+  else{T.budgets=T.budgets||{};if(cents)T.budgets[m.id]=cents;else delete T.budgets[m.id];saveLocal()}
+  renderBudget();renderResults()}
+const meta=(k,v)=>{put('meta',k,v)};
+function setMe(id){meId=id;ls.set('wwg-me-'+T.id,id);renderAll()}
+function tripLink(){return location.origin+location.pathname+'#t-'+T.id}
+async function copy(text,btn){const done=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>{btn.textContent=o},1600)};
+  try{await navigator.clipboard.writeText(text);done()}catch(e){const i=$('copybox');if(i){i.hidden=false;i.value=text;i.focus();i.select()}}}
+
+/* ---------- header + tabs ---------- */
+function renderHead(){
+  const box=$('head');box.replaceChildren();
+  const known=(ls.get('wwg-trips')||[]);
+  if(!T){box.append(h('h1',{text:loadErr?'Trip not found':'Loading trip…'}),loadErr?h('p',{class:'small',text:loadErr}):null,loadErr?h('button',{type:'button',class:'ghost',onclick:()=>go(null)},'See the example trip'):null);return}
+  const m=T.meta,ppl=people(),a=ppl.filter(p=>p.answered).length,size=Math.max(m.size||0,ppl.length,a);
+  const sel=known.length?h('select',{id:'trip-pick','aria-label':'Choose a trip',onchange:e=>go(e.target.value)},
+    h('option',{value:'example',selected:!!m.example,text:'Example trip'}),known.map(x=>h('option',{value:x.id,selected:x.id===T.id,text:x.name}))):null;
+  box.append(
+    h('div',{class:'eyebrow'},m.example?h('span',{class:'pill',text:'Example trip'}):null,sel),
+    h('h1',{text:m.name}),
+    h('p',{class:'meta'},h('span',{text:fmtRange(m.start,m.end)}),h('span',{class:'dot',text:'·'}),h('span',{text:m.minLen===m.maxLen?m.minLen+' days':m.minLen+'–'+m.maxLen+' days'})),
+    h('div',{class:'progress'},
+      h('div',{class:'bar','aria-hidden':'true'},h('i',{style:'width:'+Math.round(a/Math.max(1,size)*100)+'%'})),
+      h('p',{class:'small'},h('b',{text:a+' of '+size+' answered'}),size>a?' · waiting on '+(size-a):' · everyone has answered',m.deadline&&!m.locked?' · answer by '+fmtDay(m.deadline):'')));
+  if(isRemote()){const msg=m.locked?m.name+' is locked for '+fmtRange(m.locked.start,m.locked.end)+'. Confirm you’re in: '+tripLink():'Add the days you’re free for '+m.name+(m.deadline?' by '+fmtDay(m.deadline):'')+'. Takes a minute, no sign-up: '+tripLink();
+    box.append(h('div',{class:'share'},
+      h('button',{type:'button',class:'primary',onclick:e=>copy(tripLink(),e.currentTarget)},'Copy trip link'),
+      h('button',{type:'button',class:'ghost',onclick:e=>copy(msg,e.currentTarget)},size>a||m.locked?'Copy reminder':'Copy message'),
+      h('input',{id:'copybox',type:'text',readonly:true,hidden:true,'aria-label':'Text to copy'})));
+    if(secret())box.append(h('p',{class:'small org'},'You\u2019re the organizer on this device. ',h('button',{type:'button',class:'link inline',onclick:e=>copy(tripLink()+'-'+secret(),e.currentTarget)},'Copy your private organizer link'),' to use another phone or browser. Don\u2019t post that one in the chat.'))}
+  else if(!m.example)box.append(h('p',{class:'demo-note',text:'This trip is saved on this device only, so friends can’t open it.'}));
+}
+function renderTabs(){
+  const box=$('tabs');box.replaceChildren();if(!T){box.hidden=true;return}box.hidden=false;
+  const n=Object.keys(T.expenses).length,k=Object.keys(T.items).length+Object.keys(T.rides).length;
+  [['dates','Dates'],['costs','Costs'+(n?' · '+n:'')],['bring','Rides & gear'+(k?' · '+k:'')]].forEach(([id,label])=>
+    box.append(h('button',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':tab===id?'true':'false',class:tab===id?'on':'',onclick:()=>{tab=id;renderAll()}},label)));
+}
+/* ---------- who are you ---------- */
+function renderWho(){
+  const box=$('who');box.replaceChildren();if(!T)return;
+  const m=me(),ppl=people();
+  const chips=ppl.map(p=>h('button',{type:'button',class:'chip'+(p.id===meId?' on':''),'aria-pressed':p.id===meId?'true':'false',onclick:()=>setMe(p.id)},p.name,p.answered?null:h('span',{class:'tiny',text:' · not yet'})));
+  const add=h('form',{class:'addme',onsubmit:e=>{e.preventDefault();const v=$('newname').value.trim().slice(0,24);if(!v){$('newname').focus();return}
+      const p={id:uid(8),name:v,days:{},answered:false,at:Date.now()};put('people',p.id,p);setMe(p.id)}},
+    h('input',{id:'newname',type:'text',maxlength:'24',autocomplete:'off',placeholder:ppl.length?'Not listed? Type your name':'Your name','aria-label':'Your name'}),
+    h('button',{type:'submit',class:'ghost'},'Add'));
+  box.append(
+    T.meta.example?h('p',{class:'demo-note'},h('b',{text:'Example: '}),'you\u2019re Alex here. Tap any name to answer as that person, the way a friend would after opening the link.'):null,
+    h('p',{class:'label',text:m?'You’re answering as':'Who are you? Tap your name or add it.'}),
+    h('div',{class:'chips'},chips),add);
+}
+/* ---------- dates tab ---------- */
+function months(cellFn){
+  const t=T.meta,out=[],first=new Date(parseD(t.start)),last=new Date(parseD(t.end));
+  let y=first.getUTCFullYear(),mo=first.getUTCMonth();
+  while(y<last.getUTCFullYear()||(y===last.getUTCFullYear()&&mo<=last.getUTCMonth())){
+    const grid=h('div',{class:'grid',role:'group','aria-label':MON[mo]+' '+y});
+    const lead=new Date(Date.UTC(y,mo,1)).getUTCDay(),n=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+    for(let i=0;i<lead;i++)grid.append(h('span',{class:'pad'}));
+    for(let d=1;d<=n;d++){const iso=fmtISO(Date.UTC(y,mo,d));grid.append(cellFn(iso,d,iso>=t.start&&iso<=t.end))}
+    out.push(h('div',{class:'month'},h('h3',{text:MON[mo]+' '+y}),grid));
+    mo++;if(mo>11){mo=0;y++}}
+  return out}
+const LABEL={0:'not free',1:'free if needed',2:'free'};
+function paint(btn,v,iso){btn.className='day s'+v;btn.setAttribute('aria-label',fmtDay(iso)+', '+LABEL[v])}
+function saveDays(p){p.answered=true;put('people',p.id,p);renderHead();renderCalTools();renderResults();const w=document.querySelector('#who .chip.on .tiny');if(w)w.remove()}
+function renderDates(box){
+  const m=me();
+  if(!m){box.append(h('div',{class:'gate'},h('h2',{text:'Tap the days you could go'}),h('p',{text:'Pick your name above first.'})));return}
+  box.append(h('header',null,h('h2',{text:'Tap the days you could go'}),h('p',{class:'small',text:'One tap for free. Tap again for “only if needed”. A third tap clears it.'})),
+    h('div',{class:'legend'},h('span',null,h('i',{class:'key k2'}),'Free'),h('span',null,h('i',{class:'key k1'}),'If needed'),h('span',null,h('i',{class:'key'}),'Can’t')),
+    h('div',{id:'cal'},h('div',{class:'dows','aria-hidden':'true'},['S','M','T','W','T','F','S'].map(x=>h('span',{text:x}))),
+      months((iso,d,inWin)=>{if(!inWin)return h('span',{class:'day off',text:d});
+        const b=h('button',{type:'button','data-d':iso,text:d,onclick:()=>{const v=((m.days[iso]||0)+2)%3;if(v)m.days[iso]=v;else delete m.days[iso];paint(b,v,iso);saveDays(m)}});
+        paint(b,m.days[iso]||0,iso);return b})),
+    h('div',{id:'caltools'}),h('div',{id:'budget'}),h('section',{id:'results','aria-live':'polite'}));
+  renderCalTools();renderBudget();renderResults();
+}
+function renderCalTools(){
+  const box=$('caltools'),m=me();if(!box||!m)return;box.replaceChildren();
+  const all=dayList(T.meta.start,T.meta.end),n=all.filter(d=>m.days[d]).length;
+  const fill=fn=>()=>{for(const d of all){const v=fn(d);if(v)m.days[d]=v;else delete m.days[d]}saveDays(m);renderBody()};
+  box.append(
+    h('button',{type:'button',class:'tool',onclick:fill(()=>2)},'Free every day'),
+    h('button',{type:'button',class:'tool',onclick:fill(d=>{const w=dow(d);return (w===5||w===6||w===0)?2:(m.days[d]||0)})},'Add all Fri–Sun'),
+    h('button',{type:'button',class:'tool',onclick:fill(()=>0)},n?'Clear':'None of these work'),
+    h('span',{class:'saved',text:m.answered?(n?n+' day'+(n===1?'':'s')+' marked':'Marked: none of these work'):'Nothing marked yet'}));
+}
+let budDraft=null;
+function renderBudget(){
+  const box=$('budget'),m=me();if(!box||!m)return;box.replaceChildren();
+  const cur=myBudget(),org=isOrganizer(),who=nameOf(T.meta.organizer);
+  box.append(h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();const raw=(budDraft==null?(cur?String(cur/100):''):budDraft).trim();
+      if(raw===''){budDraft=null;setBudget(null);return}
+      const c=parseMoney(raw);if(c==null){budErr='Enter a dollar amount like 400.';renderBudget();return}
+      budDraft=null;setBudget(c)}},
+    h('h3',{text:'The most you\u2019d want to spend'}),
+    h('p',{class:'small',text:'Optional. Your all-in limit for this trip. '+(org?'Only you, as organizer, see what people enter. The group never does.':'Only '+who+', the organizer, sees this. The rest of the group never does.')}),
+    h('div',{class:'addme'},h('input',{id:'bud',type:'text',inputmode:'decimal',autocomplete:'off',placeholder:'$','aria-label':'Most you would spend, in dollars',value:budDraft!=null?budDraft:(cur?(cur/100).toFixed(cur%100?2:0):''),oninput:e=>{budDraft=e.target.value}}),h('button',{type:'submit',class:'ghost'},cur?'Update':'Save')),
+    h('p',{class:'err',role:'alert',text:budErr}),
+    cur?h('p',{class:'small',text:'Saved: '+fmtMoney(cur)+'. Clear the box and save to remove it.'}):null));
+}
+function names(list,cls,suffix){return list.map(p=>h('span',{class:'who '+cls+(p.must?' must':'')},p.name,suffix?h('i',{text:suffix(p)}):null))}
+function whyOut(o,len){return o.blocked.length<=2?' busy '+o.blocked.map(fmtDay).join(' and '):' busy '+o.blocked.length+' of '+len+' days'}
+function renderResults(){
+  const box=$('results'),m=me();if(!box||!m)return;box.replaceChildren();
+  const t=T.meta,ppl=rankInput();
+  if(t.locked){renderLocked(box);return}
+  if(!m.answered){box.append(h('div',{class:'gate'},h('h2',{text:'Best dates'}),h('p',{text:'Mark your days first. The group’s results stay hidden until you answer, so early answers don’t sway later ones.'})));return}
+  const picks=rankRanges(t,ppl,3);
+  box.append(h('h2',{text:'Best dates'}),h('p',{class:'small lead',text:'Every '+(t.minLen===t.maxLen?t.minLen:t.minLen+' to '+t.maxLen)+'-day stretch is checked. Someone counts only if they can make every day of it.'}));
+  if(!picks.length)box.append(h('p',{class:'empty',text:'No stretch works for anyone yet. Mark a few more days, or ask the group to add theirs.'}));
+  picks.forEach((p,i)=>{const nm=nearMiss(p);
+    box.append(h('article',{class:'pick'+(i===0?' top':'')},
+      h('div',{class:'stub'},h('span',{class:'rank',text:i===0?'Best fit':'Option '+(i+1)}),h('span',{class:'count'},h('b',{text:p.inN}),' of '+ppl.length+' can come')),
+      h('h3',{text:fmtRange(p.start,p.end)}),
+      h('p',{class:'small',text:p.len+' days'+(p.mustOut?' · a must-have person is missing':'')}),
+      h('div',{class:'whos'},names(p.yes,'in'),names(p.stretch,'soft',()=>' if needed'),names(p.out,'out',o=>whyOut(o,p.len))),
+      nm&&p.out.length===1?h('p',{class:'hint',text:'Everyone is in if '+nm.name+' frees up '+nm.blocked.map(fmtDay).join(' and ')+'.'}):null,
+      isOrganizer()?h('button',{type:'button',class:i===0?'primary':'ghost',onclick:()=>{for(const k of Object.keys(T.confirm))put('confirm',k,null);meta('locked',{start:p.start,end:p.end});renderHead();renderResults();$('results').scrollIntoView({block:'start',behavior:'smooth'})}},'Lock these dates'):null))});
+  if(!isOrganizer()&&picks.length)box.append(h('p',{class:'small',text:nameOf(t.organizer)+' picks from these and locks the dates.'}));
+  const counts=dayCounts(t,ppl),top=picks[0]?new Set(picks[0].days):new Set(),N=ppl.length||1;
+  box.append(h('h2',{class:'sub',text:'Everyone’s days'}),h('div',{class:'heat'},months((iso,d,inWin)=>{
+    if(!inWin)return h('span',{class:'hc off'});const c=counts[iso]||0;
+    return h('span',{class:'hc'+(top.has(iso)?' best':''),style:'--k:'+(c/N).toFixed(2),title:fmtDay(iso)+': '+c+' of '+N+' free','aria-label':fmtDay(iso)+': '+c+' of '+N+' free'},h('i',{text:c||''}))})),
+    h('p',{class:'small',text:'Darker means more people free. The outlined days are the best fit.'}));
+  const all=people();
+  box.append(h('h2',{class:'sub',text:'Who has answered'}),
+    h('ul',{class:'people'},all.map(p=>{const n=Object.keys(p.days||{}).length,must=!!T.must[p.id];return h('li',null,
+      h('span',{class:'pname',text:p.name}),
+      h('span',{class:'small',text:p.answered?(n?n+' days':'can’t make any'):'not yet'}),
+      isOrganizer()?h('button',{type:'button',class:'star'+(must?' on':''),'aria-pressed':must?'true':'false',onclick:()=>{put('must',p.id,must?null:true);renderResults()}},must?'★ Must be there':'☆ Must be there'):(must?h('span',{class:'small',text:'★ must be there'}):null))})),
+    (t.size||0)>all.length?h('p',{class:'small',text:'Plus '+(t.size-all.length)+' more who haven\u2019t opened the link.'}):null);
+  if(isOrganizer()){const b=budgets(),given=all.filter(p=>b[p.id]>0),low=given.slice().sort((x,y)=>b[x.id]-b[y.id])[0];
+    box.append(h('article',{class:'card private'},
+      h('div',{class:'stub plain'},h('b',{text:'Budgets'}),h('span',{class:'pill',text:'Only you see this'})),
+      given.length?h('p',{text:'Lowest limit is '+fmtMoney(b[low.id])+'. Plan around that and nobody is stretched.'}):h('p',{class:'small',text:'Nobody has entered a limit yet.'}),
+      h('ul',{class:'rows'},all.map(p=>h('li',null,h('span',{class:'grow pname',text:p.name}),h('span',{class:b[p.id]?'amt':'small',text:b[p.id]?fmtMoney(b[p.id]):'not given'}))))))}
+}
+function calLinks(){
+  const L=T.meta.locked,a=L.start.replace(/-/g,''),b=addDays(L.end,1).replace(/-/g,''),name=T.meta.name;
+  const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(name)+'&dates='+a+'/'+b;
+  const ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//WhenWeGo//EN\r\nBEGIN:VEVENT\r\nUID:'+T.id+'@whenwego\r\nDTSTAMP:'+a+'T000000Z\r\nDTSTART;VALUE=DATE:'+a+'\r\nDTEND;VALUE=DATE:'+b+'\r\nSUMMARY:'+name.replace(/[\\;,]/g,' ')+'\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  return h('div',{class:'row'},h('a',{class:'ghost btn',href:g,target:'_blank',rel:'noopener'},'Add to Google Calendar'),
+    LIVE?h('a',{class:'ghost btn',href:'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics),download:'trip.ics'},'Apple / other calendar'):null)}
+function renderLocked(box){
+  const t=T.meta,m=me(),days=dayList(t.locked.start,t.locked.end),s=scoreRange(days,rankInput()),all=people();
+  const c=id=>T.confirm[id],ins=all.filter(p=>c(p.id)==='in'),outs=all.filter(p=>c(p.id)==='out'),wait=all.filter(p=>!c(p.id));
+  const set=v=>()=>{put('confirm',m.id,v);renderResults()};
+  box.append(h('article',{class:'pick top locked'},
+    h('div',{class:'stub'},h('span',{class:'rank',text:'Locked'}),h('span',{class:'count'},h('b',{text:ins.length}),' confirmed')),
+    h('h3',{text:fmtRange(t.locked.start,t.locked.end)}),
+    h('p',{class:'small',text:days.length+' days · '+(s.yes.length+s.stretch.length)+' said they were free'}),
+    h('p',{class:'ask',text:m.name+', are you in for sure?'}),
+    h('div',{class:'row'},h('button',{type:'button',class:c(m.id)==='in'?'primary':'ghost','aria-pressed':c(m.id)==='in'?'true':'false',onclick:set('in')},'I’m in'),h('button',{type:'button',class:c(m.id)==='out'?'primary':'ghost','aria-pressed':c(m.id)==='out'?'true':'false',onclick:set('out')},'Can’t make it')),
+    h('div',{class:'whos'},names(ins,'in'),names(outs,'out',()=>' out'),names(wait,'soft',()=>' no reply')),
+    calLinks(),
+    isOrganizer()?h('button',{type:'button',class:'link',onclick:()=>{meta('locked',null);renderHead();renderResults()}},'Unlock and pick again'):null));
+}
+/* ---------- costs tab ---------- */
+let draft={what:'',amt:'',paidBy:null,among:null,err:''};
+function removeBtn(fn){let armed=false;const b=h('button',{type:'button',class:'link rm',onclick:()=>{if(armed)fn();else{armed=true;b.textContent='Tap again to remove';setTimeout(()=>{armed=false;b.textContent='Remove'},3000)}}},'Remove');return b}
+function renderCosts(box){
+  const m=me(),ppl=people(),ids=ppl.map(p=>p.id),ex=Object.values(T.expenses).sort((a,b)=>(a.at||0)-(b.at||0));
+  const bal=balances(ex,ids),pay=settle(Object.assign({},bal)),total=ex.reduce((s,e)=>s+(e.cents||0),0);
+  box.append(h('header',null,h('h2',{text:'Who owes who'}),h('p',{class:'small',text:ex.length?fmtMoney(total)+' spent across '+ex.length+' expense'+(ex.length===1?'':'s')+'. These payments settle everything.':'Add what people paid for. The fewest payments to settle up show here.'})));
+  if(ex.length)box.append(pay.length?h('ul',{class:'pays'},pay.map(p=>h('li',{class:p.from===meId||p.to===meId?'mine':''},h('span',null,h('b',{text:nameOf(p.from)}),' pays ',h('b',{text:nameOf(p.to)})),h('span',{class:'amt',text:fmtMoney(p.cents)})))):h('p',{class:'empty',text:'All square. Nobody owes anything.'}));
+  if(!m){box.append(h('div',{class:'gate'},h('p',{text:'Pick your name above to add an expense.'})));}
+  else{
+    if(!draft.paidBy||!T.people[draft.paidBy])draft.paidBy=m.id;
+    const among=new Set((draft.among||ids).filter(id=>T.people[id]));
+    box.append(h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();
+        const what=draft.what.trim().slice(0,40),cents=parseMoney(draft.amt),list=ids.filter(id=>among.has(id));
+        draft.err=!what?'Say what it was for.':cents==null?'Enter an amount like 84.50.':!list.length?'Pick at least one person to split it between.':'';
+        if(draft.err){renderBody();return}
+        const id=uid(8);put('expenses',id,{id,what,cents,paidBy:draft.paidBy,among:list.length===ids.length?null:list,at:Date.now()});
+        draft={what:'',amt:'',paidBy:m.id,among:null,err:''};renderTabs();renderBody()}},
+      h('h3',{text:'Add an expense'}),
+      h('label',{for:'x-what'},'What was it?',h('input',{id:'x-what',type:'text',maxlength:'40',placeholder:'Groceries',autocomplete:'off',value:draft.what,oninput:e=>{draft.what=e.target.value}})),
+      h('div',{class:'two'},
+        h('label',{for:'x-amt'},'Amount ($)',h('input',{id:'x-amt',type:'text',inputmode:'decimal',placeholder:'0.00',autocomplete:'off',value:draft.amt,oninput:e=>{draft.amt=e.target.value}})),
+        h('label',{for:'x-by'},'Who paid?',h('select',{id:'x-by',onchange:e=>{draft.paidBy=e.target.value}},ppl.map(p=>h('option',{value:p.id,selected:p.id===draft.paidBy,text:p.name}))))),
+      h('p',{class:'label',text:'Split between'}),
+      h('div',{class:'chips'},ppl.map(p=>h('button',{type:'button',class:'chip sm'+(among.has(p.id)?' on':''),'aria-pressed':among.has(p.id)?'true':'false',onclick:()=>{if(among.has(p.id))among.delete(p.id);else among.add(p.id);draft.among=[...among];renderBody()}},p.name))),
+      h('p',{class:'err',role:'alert',text:draft.err}),
+      h('button',{type:'submit',class:'primary'},'Add expense')))}
+  if(ex.length){
+    box.append(h('h2',{class:'sub',text:'Expenses'}),h('ul',{class:'rows'},ex.slice().reverse().map(e=>{const n=(e.among&&e.among.length?e.among.filter(id=>T.people[id]):ids).length;return h('li',null,
+      h('div',{class:'grow'},h('b',{text:e.what}),h('span',{class:'small',text:nameOf(e.paidBy)+' paid · '+(e.among?'split between '+e.among.filter(id=>T.people[id]).map(nameOf).join(', '):'split '+n+' ways')})),
+      h('div',{class:'right'},h('span',{class:'amt',text:fmtMoney(e.cents)}),m?removeBtn(()=>{put('expenses',e.id,null);renderTabs();renderBody()}):null))})),
+      h('h2',{class:'sub',text:'Where everyone stands'}),h('ul',{class:'rows'},ppl.map(p=>h('li',null,h('span',{class:'grow pname',text:p.name}),h('span',{class:'amt '+(bal[p.id]>0?'pos':bal[p.id]<0?'neg':''),text:bal[p.id]>0?'gets back '+fmtMoney(bal[p.id]):bal[p.id]<0?'owes '+fmtMoney(-bal[p.id]):'even'})))))}
+}
+/* ---------- rides & gear tab ---------- */
+let itemDraft='';
+function renderBring(box){
+  const m=me(),ppl=people(),rides=Object.values(T.rides).filter(r=>T.people[r.by]).sort((a,b)=>(a.at||0)-(b.at||0));
+  const ridersOf=r=>ppl.filter(p=>T.seats[p.id]===r.id&&p.id!==r.by),driving=new Set(rides.map(r=>r.by));
+  const noRide=ppl.filter(p=>!driving.has(p.id)&&!(T.seats[p.id]&&T.rides[T.seats[p.id]]));
+  const myRide=m&&rides.find(r=>r.by===m.id);
+  box.append(h('header',null,h('h2',{text:'Rides'}),h('p',{class:'small',text:rides.length?'Tap a car to take a seat.':'Driving? Add your car so people can claim seats.'})));
+  rides.forEach(r=>{const rs=ridersOf(r),left=Math.max(0,r.seats-rs.length),inIt=m&&T.seats[m.id]===r.id,mine=m&&r.by===m.id;
+    box.append(h('article',{class:'card'},
+      h('div',{class:'stub plain'},h('b',{text:nameOf(r.by)+'’s car'}),h('span',{class:'small',text:left+' of '+r.seats+' seats left'})),
+      h('div',{class:'whos'},names(rs.map(p=>({name:p.name})),'in'),rs.length?null:h('span',{class:'small',text:'Nobody yet'})),
+      m&&!mine?(inIt?h('button',{type:'button',class:'ghost',onclick:()=>{put('seats',m.id,null);renderBody()}},'Leave this car'):(left&&!myRide?h('button',{type:'button',class:'ghost',onclick:()=>{put('seats',m.id,r.id);renderBody()}},'Take a seat'):null)):null,
+      mine?h('div',{class:'row'},h('button',{type:'button',class:'ghost',onclick:()=>{put('rides',r.id,Object.assign({},r,{seats:Math.max(1,r.seats-1)}));renderBody()}},'− seat'),h('button',{type:'button',class:'ghost',onclick:()=>{put('rides',r.id,Object.assign({},r,{seats:Math.min(8,r.seats+1)}));renderBody()}},'+ seat'),removeBtn(()=>{for(const p of rs)put('seats',p.id,null);put('rides',r.id,null);renderTabs();renderBody()})):null))});
+  if(m&&!myRide)box.append(h('button',{type:'button',class:'ghost',onclick:()=>{const id=uid(8);put('seats',m.id,null);put('rides',id,{id,by:m.id,seats:3,at:Date.now()});renderTabs();renderBody()}},'I can drive'));
+  if(rides.length&&noRide.length)box.append(h('p',{class:'small',text:'No ride yet: '+noRide.map(p=>p.name).join(', ')}));
+  const items=Object.values(T.items).sort((a,b)=>(a.at||0)-(b.at||0)),open=items.filter(i=>!i.by||!T.people[i.by]).length;
+  box.append(h('h2',{class:'sub big',text:'Who’s bringing what'}),h('p',{class:'small',text:items.length?(open?open+' still need'+(open===1?'s':'')+' someone.':'Everything is covered.'):'List what the group needs. Anyone can claim an item.'}));
+  if(items.length)box.append(h('ul',{class:'rows'},items.map(i=>{const by=i.by&&T.people[i.by]?i.by:null;return h('li',null,
+    h('div',{class:'grow'},h('b',{text:i.text}),h('span',{class:'small',text:by?nameOf(by)+' is bringing it':'Nobody yet'})),
+    h('div',{class:'right'},m?(by===m.id?h('button',{type:'button',class:'ghost sm',onclick:()=>{put('items',i.id,Object.assign({},i,{by:null}));renderBody()}},'Unclaim'):(!by?h('button',{type:'button',class:'ghost sm',onclick:()=>{put('items',i.id,Object.assign({},i,{by:m.id}));renderBody()}},'I’ll bring it'):null)):null,m?removeBtn(()=>{put('items',i.id,null);renderTabs();renderBody()}):null))})));
+  if(m)box.append(h('form',{class:'addme',onsubmit:e=>{e.preventDefault();const v=itemDraft.trim().slice(0,40);if(!v){$('newitem').focus();return}const id=uid(8);put('items',id,{id,text:v,by:null,at:Date.now()});itemDraft='';renderTabs();renderBody();$('newitem').focus()}},
+    h('input',{id:'newitem',type:'text',maxlength:'40',autocomplete:'off',placeholder:'Add an item, like firewood','aria-label':'Item to bring',value:itemDraft,oninput:e=>{itemDraft=e.target.value}}),h('button',{type:'submit',class:'ghost'},'Add')));
+  else box.append(h('div',{class:'gate'},h('p',{text:'Pick your name above to claim a seat or an item.'})));
+}
+/* ---------- new trip ---------- */
+function openNew(){
+  const t0=todayISO();$('f-name').value='';$('f-you').value='';$('f-start').value=addDays(t0,14);$('f-end').value=addDays(t0,74);$('f-min').value='3';$('f-max').value='4';$('f-size').value='6';$('f-dead').value=addDays(t0,7);$('f-err').textContent='';
+  $('sheet').hidden=false;$('f-name').focus()}
+function closeNew(){$('sheet').hidden=true}
+async function createTrip(e){
+  e.preventDefault();const err=m=>{$('f-err').textContent=m};
+  const name=$('f-name').value.trim(),you=$('f-you').value.trim(),start=$('f-start').value,end=$('f-end').value,mn=+$('f-min').value,mx=+$('f-max').value,size=+$('f-size').value;
+  if(!name)return err('Give the trip a name.');
+  if(!you)return err('Add your name so friends know who set this up.');
+  if(!start||!end||end<start)return err('The latest day has to be on or after the earliest day.');
+  const len=dayList(start,end).length;
+  if(len>120)return err('Keep the window to 120 days or less so the calendar stays quick to fill in.');
+  if(!(mn>=1)||!(mx>=mn))return err('The longest trip has to be at least as long as the shortest.');
+  if(mn>len)return err('The trip is longer than the window. Widen the dates or shorten the trip.');
+  const id=uid(16),pid=uid(8);
+  const t=blank({id,name:name.slice(0,40),start,end,minLen:mn,maxLen:Math.min(mx,21),size:Math.max(1,Math.min(50,size||1)),deadline:$('f-dead').value||null,locked:null,organizer:pid});
+  t.people[pid]={id:pid,name:you.slice(0,24),days:{},answered:false,at:Date.now()};
+  if(LIVE){const btn=$('f-go');btn.disabled=true;
+    const key=uid(28);
+    try{const d={};for(const s of SECTIONS)d[s]=t[s];await rpc('create_trip',{p_id:id,p_data:d,p_secret:key});ls.set('wwg-key-'+id,key)}catch(x){btn.disabled=false;return err('Couldn’t create the trip. Check your connection and try again.')}
+    btn.disabled=false}
+  else{t.local=true;ls.set('wwg-trip-'+id,t)}
+  ls.set('wwg-me-'+id,pid);closeNew();go(id);window.scrollTo(0,0)}
+function resetExample(){ls.del('wwg-trip-example');ls.del('wwg-me-example');go(null);window.scrollTo(0,0)}
+/* ---------- render ---------- */
+function renderBody(){
+  const box=$('body');box.replaceChildren();if(!T)return;
+  if(tab==='costs')renderCosts(box);else if(tab==='bring')renderBring(box);else renderDates(box)}
+function renderAll(){dirtyRender=false;renderHead();renderTabs();renderWho();renderBody();$('status').textContent=status;
+  $('reset').hidden=!(T&&T.meta.example);$('foot-note').textContent=!T?'':isRemote()?'Anyone with this trip’s link can see and edit it. Share it only with the group.':'This trip is saved on this device only.'}
+function start(){
+  $('new').addEventListener('click',openNew);$('f-cancel').addEventListener('click',closeNew);$('form').addEventListener('submit',createTrip);$('reset').addEventListener('click',resetExample);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeNew()});
+  document.addEventListener('focusout',()=>{setTimeout(()=>{const a=document.activeElement;if(dirtyRender&&!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)))renderAll()},50)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+  window.addEventListener('hashchange',()=>{const id=routeId();if((id||'example')!==(T?T.id:''))openTrip(id)});
+  openTrip(routeId())}
+if(typeof window!=='undefined'&&typeof document!=='undefined')start();
+
+</script>
+</body>
+</html>
