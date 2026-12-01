@@ -346,7 +346,7 @@ function exampleTrip(){
 /* ---------- storage: this device, or the shared database when the page is configured for one ---------- */
 let T=null,meId=null,tab='dates',status='',loadErr='',BUD=null,budErr='';
 const secret=()=>T?ls.get('wwg-key-'+T.id):null;
-const pending=new Map();let flushTimer=null,flushing=false,pollTimer=null,dirtyRender=false;
+const pending=new Map();let writeSeq=0,flushTimer=null,flushing=false,pollTimer=null,dirtyRender=false;
 const isRemote=()=>LIVE&&T&&!T.meta.example&&!T.local;
 async function rpc(fn,body){
   const r=await fetch(CONFIG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.key,Authorization:'Bearer '+CONFIG.key},body:JSON.stringify(body)});
@@ -355,6 +355,7 @@ function saveLocal(){if(T&&!isRemote())ls.set('wwg-trip-'+T.id,T)}
 function remember(){if(!T||T.meta.example)return;const k=(ls.get('wwg-trips')||[]).filter(x=>x.id!==T.id);k.unshift({id:T.id,name:T.meta.name});ls.set('wwg-trips',k.slice(0,12))}
 function put(section,key,value){
   if(value==null)delete T[section][key];else T[section][key]=value;
+  writeSeq++;
   if(isRemote()){pending.set(section+'/'+key,{section,key,value:value==null?null:value});setStatus('Saving…');clearTimeout(flushTimer);flushTimer=setTimeout(flush,450)}
   else{saveLocal();setStatus('Saved on this device')}}
 async function flush(){
@@ -368,9 +369,10 @@ async function flush(){
 function setStatus(s){status=s;const e=$('status');if(e)e.textContent=s}
 async function poll(){
   if(!isRemote()||document.hidden||pending.size||flushing)return;
-  try{const d=await rpc('get_trip',{p_id:T.id});if(!d||pending.size)return;
+  const seq=writeSeq,tid=T.id;
+  try{const d=await rpc('get_trip',{p_id:tid});if(!d||pending.size||flushing||seq!==writeSeq||!T||T.id!==tid)return;
     const n=normalize(d,T.id);let nb=BUD;if(secret()){try{nb=await rpc('get_budgets',{p_id:T.id,p_secret:secret()})||{}}catch(e){}}
-    if(pending.size||(JSON.stringify(n)===JSON.stringify(T)&&JSON.stringify(nb)===JSON.stringify(BUD)))return;
+    if(pending.size||flushing||seq!==writeSeq||!T||T.id!==tid||(JSON.stringify(n)===JSON.stringify(T)&&JSON.stringify(nb)===JSON.stringify(BUD)))return;
     T=n;BUD=nb;const a=document.activeElement;if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))dirtyRender=true;else renderAll()}catch(e){}}
 async function openTrip(id){
   clearInterval(pollTimer);pending.clear();loadErr='';tab='dates';BUD=null;budErr='';budDraft=null;
@@ -378,7 +380,7 @@ async function openTrip(id){
   else{const loc=ls.get('wwg-trip-'+id);
     if(loc&&loc.local){T=normalize(loc,id);T.local=true}
     else if(LIVE){T=null;renderAll();
-      try{const d=await rpc('get_trip',{p_id:id});if(d){T=normalize(d,id)}else loadErr='This trip link doesn’t match a trip. Check that the whole link was copied.'}
+      try{const d=await rpc('get_trip',{p_id:id});if(d){T=normalize(d,id)}else{loadErr='This trip link doesn’t match a trip. Check that the whole link was copied.';ls.set('wwg-trips',(ls.get('wwg-trips')||[]).filter(x=>x.id!==id))}}
       catch(e){loadErr='Couldn’t reach the trip. Check your connection and reload.'}
       if(T){if(secret()){try{BUD=await rpc('get_budgets',{p_id:id,p_secret:secret()})||{}}catch(e){BUD=null}}pollTimer=setInterval(poll,6000)}}
     else loadErr='This trip was made on another device, so it can’t be opened here.'}
