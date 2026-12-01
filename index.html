@@ -316,6 +316,7 @@ function h(tag,attrs,...kids){const e=document.createElement(tag);
     if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}
   for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}
   return e}
+function mount(box,...kids){for(const k of kids.flat()){if(k!=null&&k!==false)box.append(k)}}
 function todayISO(){const d=new Date();return fmtISO(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))}
 function uid(n){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=new Uint8Array(n||8);(window.crypto||{getRandomValues:x=>{for(let i=0;i<x.length;i++)x[i]=Math.random()*256}}).getRandomValues(r);for(const b of r)s+=a[b%a.length];return s}
 function span(a,b,v){const o={};for(const d of dayList(a,b))o[d]=v;return o}
@@ -409,11 +410,11 @@ async function copy(text,btn){const done=()=>{const o=btn.textContent;btn.textCo
 function renderHead(){
   const box=$('head');box.replaceChildren();
   const known=(ls.get('wwg-trips')||[]);
-  if(!T){box.append(h('h1',{text:loadErr?'Trip not found':'Loading trip…'}),loadErr?h('p',{class:'small',text:loadErr}):null,loadErr?h('button',{type:'button',class:'ghost',onclick:()=>go(null)},'See the example trip'):null);return}
+  if(!T){mount(box,h('h1',{text:loadErr?'Trip not found':'Loading trip…'}),loadErr?h('p',{class:'small',text:loadErr}):null,loadErr?h('button',{type:'button',class:'ghost',onclick:()=>go(null)},'See the example trip'):null);return}
   const m=T.meta,ppl=people(),a=ppl.filter(p=>p.answered).length,size=Math.max(m.size||0,ppl.length,a);
   const sel=known.length?h('select',{id:'trip-pick','aria-label':'Choose a trip',onchange:e=>go(e.target.value)},
     h('option',{value:'example',selected:!!m.example,text:'Example trip'}),known.map(x=>h('option',{value:x.id,selected:x.id===T.id,text:x.name}))):null;
-  box.append(
+  mount(box,
     h('div',{class:'eyebrow'},m.example?h('span',{class:'pill',text:'Example trip'}):null,sel),
     h('h1',{text:m.name}),
     h('p',{class:'meta'},h('span',{text:fmtRange(m.start,m.end)}),h('span',{class:'dot',text:'·'}),h('span',{text:m.minLen===m.maxLen?m.minLen+' days':m.minLen+'–'+m.maxLen+' days'})),
@@ -421,18 +422,18 @@ function renderHead(){
       h('div',{class:'bar','aria-hidden':'true'},h('i',{style:'width:'+Math.round(a/Math.max(1,size)*100)+'%'})),
       h('p',{class:'small'},h('b',{text:a+' of '+size+' answered'}),size>a?' · waiting on '+(size-a):' · everyone has answered',m.deadline&&!m.locked?' · answer by '+fmtDay(m.deadline):'')));
   if(isRemote()){const msg=m.locked?m.name+' is locked for '+fmtRange(m.locked.start,m.locked.end)+'. Confirm you’re in: '+tripLink():'Add the days you’re free for '+m.name+(m.deadline?' by '+fmtDay(m.deadline):'')+'. Takes a minute, no sign-up: '+tripLink();
-    box.append(h('div',{class:'share'},
+    mount(box,h('div',{class:'share'},
       h('button',{type:'button',class:'primary',onclick:e=>copy(tripLink(),e.currentTarget)},'Copy trip link'),
       h('button',{type:'button',class:'ghost',onclick:e=>copy(msg,e.currentTarget)},size>a||m.locked?'Copy reminder':'Copy message'),
       h('input',{id:'copybox',type:'text',readonly:true,hidden:true,'aria-label':'Text to copy'})));
-    if(secret())box.append(h('p',{class:'small org'},'You\u2019re the organizer on this device. ',h('button',{type:'button',class:'link inline',onclick:e=>copy(tripLink()+'-'+secret(),e.currentTarget)},'Copy your private organizer link'),' to use another phone or browser. Don\u2019t post that one in the chat.'))}
-  else if(!m.example)box.append(h('p',{class:'demo-note',text:'This trip is saved on this device only, so friends can’t open it.'}));
+    if(secret())mount(box,h('p',{class:'small org'},'You\u2019re the organizer on this device. ',h('button',{type:'button',class:'link inline',onclick:e=>copy(tripLink()+'-'+secret(),e.currentTarget)},'Copy your private organizer link'),' to use another phone or browser. Don\u2019t post that one in the chat.'))}
+  else if(!m.example)mount(box,h('p',{class:'demo-note',text:'This trip is saved on this device only, so friends can’t open it.'}));
 }
 function renderTabs(){
   const box=$('tabs');box.replaceChildren();if(!T){box.hidden=true;return}box.hidden=false;
   const n=Object.keys(T.expenses).length,k=Object.keys(T.items).length+Object.keys(T.rides).length;
   [['dates','Dates'],['costs','Costs'+(n?' · '+n:'')],['bring','Rides & gear'+(k?' · '+k:'')]].forEach(([id,label])=>
-    box.append(h('button',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':tab===id?'true':'false',class:tab===id?'on':'',onclick:()=>{tab=id;renderAll()}},label)));
+    mount(box,h('button',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':tab===id?'true':'false',class:tab===id?'on':'',onclick:()=>{tab=id;renderAll()}},label)));
 }
 /* ---------- who are you ---------- */
 function renderWho(){
@@ -443,7 +444,7 @@ function renderWho(){
       const p={id:uid(8),name:v,days:{},answered:false,at:Date.now()};put('people',p.id,p);setMe(p.id)}},
     h('input',{id:'newname',type:'text',maxlength:'24',autocomplete:'off',placeholder:ppl.length?'Not listed? Type your name':'Your name','aria-label':'Your name'}),
     h('button',{type:'submit',class:'ghost'},'Add'));
-  box.append(
+  mount(box,
     T.meta.example?h('p',{class:'demo-note'},h('b',{text:'Example: '}),'you\u2019re Alex here. Tap any name to answer as that person, the way a friend would after opening the link.'):null,
     h('p',{class:'label',text:m?'You’re answering as':'Who are you? Tap your name or add it.'}),
     h('div',{class:'chips'},chips),add);
@@ -465,8 +466,8 @@ function paint(btn,v,iso){btn.className='day s'+v;btn.setAttribute('aria-label',
 function saveDays(p){p.answered=true;put('people',p.id,p);renderHead();renderCalTools();renderResults();const w=document.querySelector('#who .chip.on .tiny');if(w)w.remove()}
 function renderDates(box){
   const m=me();
-  if(!m){box.append(h('div',{class:'gate'},h('h2',{text:'Tap the days you could go'}),h('p',{text:'Pick your name above first.'})));return}
-  box.append(h('header',null,h('h2',{text:'Tap the days you could go'}),h('p',{class:'small',text:'One tap for free. Tap again for “only if needed”. A third tap clears it.'})),
+  if(!m){mount(box,h('div',{class:'gate'},h('h2',{text:'Tap the days you could go'}),h('p',{text:'Pick your name above first.'})));return}
+  mount(box,h('header',null,h('h2',{text:'Tap the days you could go'}),h('p',{class:'small',text:'One tap for free. Tap again for “only if needed”. A third tap clears it.'})),
     h('div',{class:'legend'},h('span',null,h('i',{class:'key k2'}),'Free'),h('span',null,h('i',{class:'key k1'}),'If needed'),h('span',null,h('i',{class:'key'}),'Can’t')),
     h('div',{id:'cal'},h('div',{class:'dows','aria-hidden':'true'},['S','M','T','W','T','F','S'].map(x=>h('span',{text:x}))),
       months((iso,d,inWin)=>{if(!inWin)return h('span',{class:'day off',text:d});
@@ -479,7 +480,7 @@ function renderCalTools(){
   const box=$('caltools'),m=me();if(!box||!m)return;box.replaceChildren();
   const all=dayList(T.meta.start,T.meta.end),n=all.filter(d=>m.days[d]).length;
   const fill=fn=>()=>{for(const d of all){const v=fn(d);if(v)m.days[d]=v;else delete m.days[d]}saveDays(m);renderBody()};
-  box.append(
+  mount(box,
     h('button',{type:'button',class:'tool',onclick:fill(()=>2)},'Free every day'),
     h('button',{type:'button',class:'tool',onclick:fill(d=>{const w=dow(d);return (w===5||w===6||w===0)?2:(m.days[d]||0)})},'Add all Fri–Sun'),
     h('button',{type:'button',class:'tool',onclick:fill(()=>0)},n?'Clear':'None of these work'),
@@ -489,7 +490,7 @@ let budDraft=null;
 function renderBudget(){
   const box=$('budget'),m=me();if(!box||!m)return;box.replaceChildren();
   const cur=myBudget(),org=isOrganizer(),who=nameOf(T.meta.organizer);
-  box.append(h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();const raw=(budDraft==null?(cur?String(cur/100):''):budDraft).trim();
+  mount(box,h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();const raw=(budDraft==null?(cur?String(cur/100):''):budDraft).trim();
       if(raw===''){budDraft=null;setBudget(null);return}
       const c=parseMoney(raw);if(c==null){budErr='Enter a dollar amount like 400.';renderBudget();return}
       budDraft=null;setBudget(c)}},
@@ -505,33 +506,33 @@ function renderResults(){
   const box=$('results'),m=me();if(!box||!m)return;box.replaceChildren();
   const t=T.meta,ppl=rankInput();
   if(t.locked){renderLocked(box);return}
-  if(!m.answered){box.append(h('div',{class:'gate'},h('h2',{text:'Best dates'}),h('p',{text:'Mark your days first. The group’s results stay hidden until you answer, so early answers don’t sway later ones.'})));return}
+  if(!m.answered){mount(box,h('div',{class:'gate'},h('h2',{text:'Best dates'}),h('p',{text:'Mark your days first. The group’s results stay hidden until you answer, so early answers don’t sway later ones.'})));return}
   const picks=rankRanges(t,ppl,3);
-  box.append(h('h2',{text:'Best dates'}),h('p',{class:'small lead',text:'Every '+(t.minLen===t.maxLen?t.minLen:t.minLen+' to '+t.maxLen)+'-day stretch is checked. Someone counts only if they can make every day of it.'}));
-  if(!picks.length)box.append(h('p',{class:'empty',text:'No stretch works for anyone yet. Mark a few more days, or ask the group to add theirs.'}));
+  mount(box,h('h2',{text:'Best dates'}),h('p',{class:'small lead',text:'Every '+(t.minLen===t.maxLen?t.minLen:t.minLen+' to '+t.maxLen)+'-day stretch is checked. Someone counts only if they can make every day of it.'}));
+  if(!picks.length)mount(box,h('p',{class:'empty',text:'No stretch works for anyone yet. Mark a few more days, or ask the group to add theirs.'}));
   picks.forEach((p,i)=>{const nm=nearMiss(p);
-    box.append(h('article',{class:'pick'+(i===0?' top':'')},
+    mount(box,h('article',{class:'pick'+(i===0?' top':'')},
       h('div',{class:'stub'},h('span',{class:'rank',text:i===0?'Best fit':'Option '+(i+1)}),h('span',{class:'count'},h('b',{text:p.inN}),' of '+ppl.length+' can come')),
       h('h3',{text:fmtRange(p.start,p.end)}),
       h('p',{class:'small',text:p.len+' days'+(p.mustOut?' · a must-have person is missing':'')}),
       h('div',{class:'whos'},names(p.yes,'in'),names(p.stretch,'soft',()=>' if needed'),names(p.out,'out',o=>whyOut(o,p.len))),
       nm&&p.out.length===1?h('p',{class:'hint',text:'Everyone is in if '+nm.name+' frees up '+nm.blocked.map(fmtDay).join(' and ')+'.'}):null,
       isOrganizer()?h('button',{type:'button',class:i===0?'primary':'ghost',onclick:()=>{for(const k of Object.keys(T.confirm))put('confirm',k,null);meta('locked',{start:p.start,end:p.end});renderHead();renderResults();$('results').scrollIntoView({block:'start',behavior:'smooth'})}},'Lock these dates'):null))});
-  if(!isOrganizer()&&picks.length)box.append(h('p',{class:'small',text:nameOf(t.organizer)+' picks from these and locks the dates.'}));
+  if(!isOrganizer()&&picks.length)mount(box,h('p',{class:'small',text:nameOf(t.organizer)+' picks from these and locks the dates.'}));
   const counts=dayCounts(t,ppl),top=picks[0]?new Set(picks[0].days):new Set(),N=ppl.length||1;
-  box.append(h('h2',{class:'sub',text:'Everyone’s days'}),h('div',{class:'heat'},months((iso,d,inWin)=>{
+  mount(box,h('h2',{class:'sub',text:'Everyone’s days'}),h('div',{class:'heat'},months((iso,d,inWin)=>{
     if(!inWin)return h('span',{class:'hc off'});const c=counts[iso]||0;
     return h('span',{class:'hc'+(top.has(iso)?' best':''),style:'--k:'+(c/N).toFixed(2),title:fmtDay(iso)+': '+c+' of '+N+' free','aria-label':fmtDay(iso)+': '+c+' of '+N+' free'},h('i',{text:c||''}))})),
     h('p',{class:'small',text:'Darker means more people free. The outlined days are the best fit.'}));
   const all=people();
-  box.append(h('h2',{class:'sub',text:'Who has answered'}),
+  mount(box,h('h2',{class:'sub',text:'Who has answered'}),
     h('ul',{class:'people'},all.map(p=>{const n=Object.keys(p.days||{}).length,must=!!T.must[p.id];return h('li',null,
       h('span',{class:'pname',text:p.name}),
       h('span',{class:'small',text:p.answered?(n?n+' days':'can’t make any'):'not yet'}),
       isOrganizer()?h('button',{type:'button',class:'star'+(must?' on':''),'aria-pressed':must?'true':'false',onclick:()=>{put('must',p.id,must?null:true);renderResults()}},must?'★ Must be there':'☆ Must be there'):(must?h('span',{class:'small',text:'★ must be there'}):null))})),
     (t.size||0)>all.length?h('p',{class:'small',text:'Plus '+(t.size-all.length)+' more who haven\u2019t opened the link.'}):null);
   if(isOrganizer()){const b=budgets(),given=all.filter(p=>b[p.id]>0),low=given.slice().sort((x,y)=>b[x.id]-b[y.id])[0];
-    box.append(h('article',{class:'card private'},
+    mount(box,h('article',{class:'card private'},
       h('div',{class:'stub plain'},h('b',{text:'Budgets'}),h('span',{class:'pill',text:'Only you see this'})),
       given.length?h('p',{text:'Lowest limit is '+fmtMoney(b[low.id])+'. Plan around that and nobody is stretched.'}):h('p',{class:'small',text:'Nobody has entered a limit yet.'}),
       h('ul',{class:'rows'},all.map(p=>h('li',null,h('span',{class:'grow pname',text:p.name}),h('span',{class:b[p.id]?'amt':'small',text:b[p.id]?fmtMoney(b[p.id]):'not given'}))))))}
@@ -546,7 +547,7 @@ function renderLocked(box){
   const t=T.meta,m=me(),days=dayList(t.locked.start,t.locked.end),s=scoreRange(days,rankInput()),all=people();
   const c=id=>T.confirm[id],ins=all.filter(p=>c(p.id)==='in'),outs=all.filter(p=>c(p.id)==='out'),wait=all.filter(p=>!c(p.id));
   const set=v=>()=>{put('confirm',m.id,v);renderResults()};
-  box.append(h('article',{class:'pick top locked'},
+  mount(box,h('article',{class:'pick top locked'},
     h('div',{class:'stub'},h('span',{class:'rank',text:'Locked'}),h('span',{class:'count'},h('b',{text:ins.length}),' confirmed')),
     h('h3',{text:fmtRange(t.locked.start,t.locked.end)}),
     h('p',{class:'small',text:days.length+' days · '+(s.yes.length+s.stretch.length)+' said they were free'}),
@@ -562,13 +563,13 @@ function removeBtn(fn){let armed=false;const b=h('button',{type:'button',class:'
 function renderCosts(box){
   const m=me(),ppl=people(),ids=ppl.map(p=>p.id),ex=Object.values(T.expenses).sort((a,b)=>(a.at||0)-(b.at||0));
   const bal=balances(ex,ids),pay=settle(Object.assign({},bal)),total=ex.reduce((s,e)=>s+(e.cents||0),0);
-  box.append(h('header',null,h('h2',{text:'Who owes who'}),h('p',{class:'small',text:ex.length?fmtMoney(total)+' spent across '+ex.length+' expense'+(ex.length===1?'':'s')+'. These payments settle everything.':'Add what people paid for. The fewest payments to settle up show here.'})));
-  if(ex.length)box.append(pay.length?h('ul',{class:'pays'},pay.map(p=>h('li',{class:p.from===meId||p.to===meId?'mine':''},h('span',null,h('b',{text:nameOf(p.from)}),' pays ',h('b',{text:nameOf(p.to)})),h('span',{class:'amt',text:fmtMoney(p.cents)})))):h('p',{class:'empty',text:'All square. Nobody owes anything.'}));
-  if(!m){box.append(h('div',{class:'gate'},h('p',{text:'Pick your name above to add an expense.'})));}
+  mount(box,h('header',null,h('h2',{text:'Who owes who'}),h('p',{class:'small',text:ex.length?fmtMoney(total)+' spent across '+ex.length+' expense'+(ex.length===1?'':'s')+'. These payments settle everything.':'Add what people paid for. The fewest payments to settle up show here.'})));
+  if(ex.length)mount(box,pay.length?h('ul',{class:'pays'},pay.map(p=>h('li',{class:p.from===meId||p.to===meId?'mine':''},h('span',null,h('b',{text:nameOf(p.from)}),' pays ',h('b',{text:nameOf(p.to)})),h('span',{class:'amt',text:fmtMoney(p.cents)})))):h('p',{class:'empty',text:'All square. Nobody owes anything.'}));
+  if(!m){mount(box,h('div',{class:'gate'},h('p',{text:'Pick your name above to add an expense.'})));}
   else{
     if(!draft.paidBy||!T.people[draft.paidBy])draft.paidBy=m.id;
     const among=new Set((draft.among||ids).filter(id=>T.people[id]));
-    box.append(h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();
+    mount(box,h('form',{class:'card form',novalidate:true,onsubmit:e=>{e.preventDefault();
         const what=draft.what.trim().slice(0,40),cents=parseMoney(draft.amt),list=ids.filter(id=>among.has(id));
         draft.err=!what?'Say what it was for.':cents==null?'Enter an amount like 84.50.':!list.length?'Pick at least one person to split it between.':'';
         if(draft.err){renderBody();return}
@@ -584,7 +585,7 @@ function renderCosts(box){
       h('p',{class:'err',role:'alert',text:draft.err}),
       h('button',{type:'submit',class:'primary'},'Add expense')))}
   if(ex.length){
-    box.append(h('h2',{class:'sub',text:'Expenses'}),h('ul',{class:'rows'},ex.slice().reverse().map(e=>{const n=(e.among&&e.among.length?e.among.filter(id=>T.people[id]):ids).length;return h('li',null,
+    mount(box,h('h2',{class:'sub',text:'Expenses'}),h('ul',{class:'rows'},ex.slice().reverse().map(e=>{const n=(e.among&&e.among.length?e.among.filter(id=>T.people[id]):ids).length;return h('li',null,
       h('div',{class:'grow'},h('b',{text:e.what}),h('span',{class:'small',text:nameOf(e.paidBy)+' paid · '+(e.among?'split between '+e.among.filter(id=>T.people[id]).map(nameOf).join(', '):'split '+n+' ways')})),
       h('div',{class:'right'},h('span',{class:'amt',text:fmtMoney(e.cents)}),m?removeBtn(()=>{put('expenses',e.id,null);renderTabs();renderBody()}):null))})),
       h('h2',{class:'sub',text:'Where everyone stands'}),h('ul',{class:'rows'},ppl.map(p=>h('li',null,h('span',{class:'grow pname',text:p.name}),h('span',{class:'amt '+(bal[p.id]>0?'pos':bal[p.id]<0?'neg':''),text:bal[p.id]>0?'gets back '+fmtMoney(bal[p.id]):bal[p.id]<0?'owes '+fmtMoney(-bal[p.id]):'even'})))))}
@@ -596,23 +597,23 @@ function renderBring(box){
   const ridersOf=r=>ppl.filter(p=>T.seats[p.id]===r.id&&p.id!==r.by),driving=new Set(rides.map(r=>r.by));
   const noRide=ppl.filter(p=>!driving.has(p.id)&&!(T.seats[p.id]&&T.rides[T.seats[p.id]]));
   const myRide=m&&rides.find(r=>r.by===m.id);
-  box.append(h('header',null,h('h2',{text:'Rides'}),h('p',{class:'small',text:rides.length?'Tap a car to take a seat.':'Driving? Add your car so people can claim seats.'})));
+  mount(box,h('header',null,h('h2',{text:'Rides'}),h('p',{class:'small',text:rides.length?'Tap a car to take a seat.':'Driving? Add your car so people can claim seats.'})));
   rides.forEach(r=>{const rs=ridersOf(r),left=Math.max(0,r.seats-rs.length),inIt=m&&T.seats[m.id]===r.id,mine=m&&r.by===m.id;
-    box.append(h('article',{class:'card'},
+    mount(box,h('article',{class:'card'},
       h('div',{class:'stub plain'},h('b',{text:nameOf(r.by)+'’s car'}),h('span',{class:'small',text:left+' of '+r.seats+' seats left'})),
       h('div',{class:'whos'},names(rs.map(p=>({name:p.name})),'in'),rs.length?null:h('span',{class:'small',text:'Nobody yet'})),
       m&&!mine?(inIt?h('button',{type:'button',class:'ghost',onclick:()=>{put('seats',m.id,null);renderBody()}},'Leave this car'):(left&&!myRide?h('button',{type:'button',class:'ghost',onclick:()=>{put('seats',m.id,r.id);renderBody()}},'Take a seat'):null)):null,
       mine?h('div',{class:'row'},h('button',{type:'button',class:'ghost',onclick:()=>{put('rides',r.id,Object.assign({},r,{seats:Math.max(1,r.seats-1)}));renderBody()}},'− seat'),h('button',{type:'button',class:'ghost',onclick:()=>{put('rides',r.id,Object.assign({},r,{seats:Math.min(8,r.seats+1)}));renderBody()}},'+ seat'),removeBtn(()=>{for(const p of rs)put('seats',p.id,null);put('rides',r.id,null);renderTabs();renderBody()})):null))});
-  if(m&&!myRide)box.append(h('button',{type:'button',class:'ghost',onclick:()=>{const id=uid(8);put('seats',m.id,null);put('rides',id,{id,by:m.id,seats:3,at:Date.now()});renderTabs();renderBody()}},'I can drive'));
-  if(rides.length&&noRide.length)box.append(h('p',{class:'small',text:'No ride yet: '+noRide.map(p=>p.name).join(', ')}));
+  if(m&&!myRide)mount(box,h('button',{type:'button',class:'ghost',onclick:()=>{const id=uid(8);put('seats',m.id,null);put('rides',id,{id,by:m.id,seats:3,at:Date.now()});renderTabs();renderBody()}},'I can drive'));
+  if(rides.length&&noRide.length)mount(box,h('p',{class:'small',text:'No ride yet: '+noRide.map(p=>p.name).join(', ')}));
   const items=Object.values(T.items).sort((a,b)=>(a.at||0)-(b.at||0)),open=items.filter(i=>!i.by||!T.people[i.by]).length;
-  box.append(h('h2',{class:'sub big',text:'Who’s bringing what'}),h('p',{class:'small',text:items.length?(open?open+' still need'+(open===1?'s':'')+' someone.':'Everything is covered.'):'List what the group needs. Anyone can claim an item.'}));
-  if(items.length)box.append(h('ul',{class:'rows'},items.map(i=>{const by=i.by&&T.people[i.by]?i.by:null;return h('li',null,
+  mount(box,h('h2',{class:'sub big',text:'Who’s bringing what'}),h('p',{class:'small',text:items.length?(open?open+' still need'+(open===1?'s':'')+' someone.':'Everything is covered.'):'List what the group needs. Anyone can claim an item.'}));
+  if(items.length)mount(box,h('ul',{class:'rows'},items.map(i=>{const by=i.by&&T.people[i.by]?i.by:null;return h('li',null,
     h('div',{class:'grow'},h('b',{text:i.text}),h('span',{class:'small',text:by?nameOf(by)+' is bringing it':'Nobody yet'})),
     h('div',{class:'right'},m?(by===m.id?h('button',{type:'button',class:'ghost sm',onclick:()=>{put('items',i.id,Object.assign({},i,{by:null}));renderBody()}},'Unclaim'):(!by?h('button',{type:'button',class:'ghost sm',onclick:()=>{put('items',i.id,Object.assign({},i,{by:m.id}));renderBody()}},'I’ll bring it'):null)):null,m?removeBtn(()=>{put('items',i.id,null);renderTabs();renderBody()}):null))})));
-  if(m)box.append(h('form',{class:'addme',onsubmit:e=>{e.preventDefault();const v=itemDraft.trim().slice(0,40);if(!v){$('newitem').focus();return}const id=uid(8);put('items',id,{id,text:v,by:null,at:Date.now()});itemDraft='';renderTabs();renderBody();$('newitem').focus()}},
+  if(m)mount(box,h('form',{class:'addme',onsubmit:e=>{e.preventDefault();const v=itemDraft.trim().slice(0,40);if(!v){$('newitem').focus();return}const id=uid(8);put('items',id,{id,text:v,by:null,at:Date.now()});itemDraft='';renderTabs();renderBody();$('newitem').focus()}},
     h('input',{id:'newitem',type:'text',maxlength:'40',autocomplete:'off',placeholder:'Add an item, like firewood','aria-label':'Item to bring',value:itemDraft,oninput:e=>{itemDraft=e.target.value}}),h('button',{type:'submit',class:'ghost'},'Add')));
-  else box.append(h('div',{class:'gate'},h('p',{text:'Pick your name above to claim a seat or an item.'})));
+  else mount(box,h('div',{class:'gate'},h('p',{text:'Pick your name above to claim a seat or an item.'})));
 }
 /* ---------- new trip ---------- */
 function openNew(){
